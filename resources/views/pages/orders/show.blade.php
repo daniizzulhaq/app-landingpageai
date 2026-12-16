@@ -72,7 +72,7 @@
                     @break
                 @default
                     <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5">
-                        <p class="text-muted">{{ __('This order expired after 60 minutes without payment. If you already sent the money, contact us with your order code and TXID.') }}</p>
+                        <p class="text-muted">{{ __('This order expired after 60 minutes. If you already paid, contact us with your order code and transfer receipt.') }}</p>
                         <x-button :href="route('products.index')" variant="secondary">{{ __('Order again') }}</x-button>
                     </div>
             @endswitch
@@ -103,11 +103,11 @@
                 <dl class="mt-5 space-y-4 text-[15px]">
                     <div class="flex items-center justify-between gap-4">
                         <dt class="text-muted">{{ __('Method') }}</dt>
-                        <dd class="flex items-center gap-2 font-semibold"><x-coin :symbol="$order->paymentMethod->code" class="size-5" /> {{ $order->paymentMethod->name }}</dd>
+                        <dd class="flex items-center gap-2 font-semibold"><x-coin :symbol="$order->isCrypto() ? $order->paymentMethod->code : $order->payment_type" class="size-5" /> {{ $order->payment_method_name ?? $order->paymentMethod->name }}</dd>
                     </div>
                     <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Amount') }}</dt><dd class="font-mono font-semibold">{{ $order->coinAmount() }} {{ $order->coin_symbol }}</dd></div>
                     @if ($order->txid)
-                        <div><dt class="text-muted">TXID</dt><dd class="mt-1 font-mono text-sm break-all">{{ $order->txid }}</dd></div>
+                        <div><dt class="text-muted">{{ $order->isCrypto() ? __('TXID / hash') : __('Transaction reference') }}</dt><dd class="mt-1 font-mono text-sm break-all">{{ $order->txid }}</dd></div>
                     @endif
                     <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Ordered') }}</dt><dd>{{ $order->created_at->translatedFormat('j M Y, H:i') }}</dd></div>
                     <div class="flex justify-between gap-4"><dt class="text-muted">{{ __('Email') }}</dt><dd class="truncate">{{ $order->email }}</dd></div>

@@ -55,7 +55,7 @@
 
                 @if ($order->txid)
                     <dl class="mt-5 space-y-1">
-                        <dt class="text-sm text-muted">TXID</dt>
+                        <dt class="text-sm text-muted">{{ $order->isCrypto() ? __('TXID / hash') : __('Transaction reference') }}</dt>
                         <dd class="font-mono text-sm break-all">{{ $order->txid }}</dd>
                     </dl>
                     <x-button :href="$order->explorerUrl()" variant="secondary" size="sm" icon-right="external-link" class="mt-3" target="_blank" rel="noopener noreferrer">
@@ -110,10 +110,11 @@
                 <h2 id="pay-title" class="font-semibold">{{ __('Payment') }}</h2>
                 <dl class="mt-4 space-y-3 text-sm">
                     <div class="flex items-center justify-between gap-3"><dt class="text-muted">{{ __('Method') }}</dt>
-                        <dd class="flex items-center gap-2 font-medium"><x-coin :symbol="$order->paymentMethod->code" class="size-5" /> {{ $order->paymentMethod->name }} · {{ $order->network }}</dd></div>
+                        <dd class="flex items-center gap-2 font-medium"><x-coin :symbol="$order->isCrypto() ? $order->paymentMethod->code : $order->payment_type" class="size-5" /> {{ $order->payment_method_name ?? $order->paymentMethod->name }} · {{ $order->isCrypto() ? $order->network : $order->paymentMethod->typeLabel() }}</dd></div>
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Expected amount') }}</dt><dd class="font-mono font-bold">{{ $order->coinAmount() }} {{ $order->coin_symbol }}</dd></div>
-                    <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Rate used') }}</dt><dd>1 {{ $order->coin_symbol }} = {{ \App\Support\Money::usd($order->usd_rate) }}</dd></div>
-                    <div><dt class="text-muted">{{ __('Wallet address') }}</dt><dd class="font-mono text-xs break-all">{{ $order->wallet_address }}</dd></div>
+                    <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Rate used') }}</dt><dd>@if ($order->isCrypto()) 1 {{ $order->coin_symbol }} = {{ \App\Support\Money::usd($order->usd_rate) }} @else 1 USD = Rp{{ number_format((float) $order->idr_per_usd, 2, ',', '.') }} @endif</dd></div>
+                    @if ($order->payment_account_name)<div><dt class="text-muted">{{ __('Account holder / merchant name') }}</dt><dd>{{ $order->payment_account_name }}</dd></div>@endif
+                    @if ($order->wallet_address)<div><dt class="text-muted">{{ $order->isCrypto() ? __('Wallet address') : __('Account / e-wallet number') }}</dt><dd class="font-mono text-xs break-all">{{ $order->wallet_address }}</dd></div>@endif
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Ordered') }}</dt><dd>{{ $order->created_at->format('Y-m-d H:i') }}</dd></div>
                     @if ($order->proof_submitted_at)
                         <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Proof sent') }}</dt><dd>{{ $order->proof_submitted_at->format('Y-m-d H:i') }}</dd></div>
@@ -125,7 +126,7 @@
                         <div class="flex justify-between gap-3"><dt class="text-muted">{{ __('Completed') }}</dt><dd>{{ $order->completed_at->format('Y-m-d H:i') }}</dd></div>
                     @endif
                 </dl>
-                <p class="mt-4 rounded-xl bg-warning-soft p-3 text-xs text-warning-ink">{{ __('Before approving, check on the explorer that exactly this amount arrived at this address.') }}</p>
+                <p class="mt-4 rounded-xl bg-warning-soft p-3 text-xs text-warning-ink">{{ $order->isCrypto() ? __('Before approving, check on the explorer that exactly this amount arrived at this address.') : __('Before approving, check your bank, e-wallet or merchant account to confirm the exact amount was received.') }}</p>
             </section>
         </div>
     </div>
@@ -133,7 +134,7 @@
     {{-- Dialogs --}}
     @if ($order->status === $S::AwaitingVerification)
         <x-modal name="approve" :title="__('Approve this payment?')">
-            <p class="text-muted">{{ __('Confirm that :amount :coin arrived at your wallet. The order becomes Paid and stock is updated.', ['amount' => $order->coinAmount(), 'coin' => $order->coin_symbol]) }}</p>
+            <p class="text-muted">{{ $order->isCrypto() ? __('Confirm that :amount :coin arrived at your wallet. The order becomes Paid and stock is updated.', ['amount' => $order->coinAmount(), 'coin' => $order->coin_symbol]) : __('Confirm that :amount IDR was received. The order becomes Paid and stock is updated.', ['amount' => $order->coinAmount()]) }}</p>
             <form method="POST" action="{{ route('admin.orders.approve', $order) }}" class="mt-6 flex justify-end gap-3">
                 @csrf
                 <x-button variant="secondary" x-on:click="$dispatch('close-modal', 'approve')">{{ __('Cancel') }}</x-button>

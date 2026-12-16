@@ -9,6 +9,7 @@ use App\Services\OrderService;
 use App\Support\OrderAccess;
 use App\Support\Qr;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class PaymentController extends Controller
@@ -29,7 +30,9 @@ class PaymentController extends Controller
 
         return view('pages.payment', [
             'order' => $order,
-            'qr' => $order->paymentMethod->qrImageUrl() ?? Qr::dataUri($order->wallet_address),
+            'qr' => $order->payment_qr_image
+                ? Storage::disk('public')->url($order->payment_qr_image)
+                : ($order->isCrypto() ? Qr::dataUri($order->wallet_address) : null),
         ]);
     }
 

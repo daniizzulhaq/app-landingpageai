@@ -3,6 +3,7 @@
 @php
     $rejected = $order->status === \App\Enums\OrderStatus::Rejected;
     $expired = $order->status === \App\Enums\OrderStatus::Expired;
+    $crypto = $order->isCrypto();
     $networkBadge = ['usdt' => 'TRC20', 'trx' => 'Tron', 'btc' => 'Bitcoin'][$order->paymentMethod->code] ?? $order->network;
 @endphp
 
@@ -22,7 +23,7 @@
             <div class="mt-10 rounded-2xl border border-line bg-surface p-8 text-center">
                 <x-icon name="timer-off" class="mx-auto size-10 text-muted" />
                 <h2 class="mt-4 text-xl font-semibold">{{ __('The payment time has run out') }}</h2>
-                <p class="mx-auto mt-2 max-w-md text-muted">{{ __('This order expired after 60 minutes. If you already sent the money, contact us with your order code and TXID.') }}</p>
+                <p class="mx-auto mt-2 max-w-md text-muted">{{ __('This order expired after 60 minutes. If you already paid, contact us with your order code and transfer receipt.') }}</p>
                 <div class="mt-6 flex flex-wrap justify-center gap-3">
                     <x-button :href="route('products.index')">{{ __('Order again') }}</x-button>
                     @if ($url = \App\Models\Setting::telegramUrl())
@@ -73,31 +74,48 @@
                         </div>
                         <p class="mt-2 text-sm text-muted">≈ {{ \App\Support\Money::usd($order->total_usd) }} · {{ __('The last digits identify your order. Do not round the amount.') }}</p>
 
-                        <div class="mt-8 grid gap-6 sm:grid-cols-[auto_1fr]">
-                            <img src="{{ $qr }}" alt="{{ __('QR code of the wallet address') }}" class="size-40 rounded-xl border border-line bg-white p-1" width="160" height="160">
+                        <div @class(['mt-8 grid gap-6', 'sm:grid-cols-[auto_1fr]' => (bool) $qr])>
+                            @if ($qr)
+                                <a href="{{ $qr }}" target="_blank" rel="noopener" class="self-start" aria-label="{{ __('Open payment QR') }}">
+                                    <img src="{{ $qr }}" alt="{{ __('Payment QR code') }}" class="size-40 rounded-xl border border-line bg-white p-1 object-contain" width="160" height="160">
+                                </a>
+                            @endif
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <x-coin :symbol="$order->paymentMethod->code" class="size-6" />
-                                    <span class="font-semibold">{{ $order->paymentMethod->name }}</span>
-                                    <x-badge variant="dark">{{ $networkBadge }}</x-badge>
+                                    <x-coin :symbol="$crypto ? $order->paymentMethod->code : $order->payment_type" class="size-6" />
+                                    <span class="font-semibold">{{ $order->payment_method_name ?? $order->paymentMethod->name }}</span>
+                                    <x-badge variant="dark">{{ $crypto ? $networkBadge : $order->paymentMethod->typeLabel() }}</x-badge>
                                 </div>
-                                <p class="mt-4 text-sm font-semibold text-muted">{{ __('Wallet address') }}</p>
-                                <p class="mt-1 font-mono text-[15px] break-all text-ink">{{ $order->wallet_address }}</p>
-                                <x-button size="sm" class="mt-3" icon="copy" @click="copy({{ \Illuminate\Support\Js::from($order->wallet_address) }}, {{ \Illuminate\Support\Js::from(__('Address copied')) }})">{{ __('Copy address') }}</x-button>
+                                @if ($order->payment_account_name)
+                                    <p class="mt-4 text-sm font-semibold text-muted">{{ __('Account holder / merchant name') }}</p>
+                                    <p class="mt-1 font-semibold">{{ $order->payment_account_name }}</p>
+                                @endif
+                                @if ($order->wallet_address)
+                                    <p class="mt-4 text-sm font-semibold text-muted">{{ $crypto ? __('Wallet address') : __('Account / e-wallet number') }}</p>
+                                    <p class="mt-1 font-mono text-[15px] break-all text-ink">{{ $order->wallet_address }}</p>
+                                    <x-button size="sm" class="mt-3" icon="copy" @click="copy({{ \Illuminate\Support\Js::from($order->wallet_address) }}, {{ \Illuminate\Support\Js::from($crypto ? __('Address copied') : __('Account number copied')) }})">{{ $crypto ? __('Copy address') : __('Copy account number') }}</x-button>
+                                @endif
                             </div>
                         </div>
 
-                        <div class="mt-8 flex gap-3 rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger-ink" role="note">
-                            <x-icon name="triangle-alert" class="size-5 shrink-0" />
-                            <p><strong>{{ __('Send only through the :network network.', ['network' => $networkBadge]) }}</strong> {{ __('Wrong network, funds cannot be recovered.') }}</p>
-                        </div>
+                        @if ($order->payment_instructions)
+                            <p class="mt-6 whitespace-pre-line rounded-xl bg-canvas p-4 text-sm">{{ $order->payment_instructions }}</p>
+                        @endif
+                        @if ($crypto)
+                            <div class="mt-8 flex gap-3 rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger-ink" role="note">
+                                <x-icon name="triangle-alert" class="size-5 shrink-0" />
+                                <p><strong>{{ __('Send only through the :network network.', ['network' => $networkBadge]) }}</strong> {{ __('Wrong network, funds cannot be recovered.') }}</p>
+                            </div>
+                        @else
+                            <p class="mt-6 rounded-xl bg-warning-soft p-4 text-sm text-warning-ink">{{ __('Check the recipient name and send the exact IDR amount, then upload your transfer proof.') }}</p>
+                        @endif
                     </div>
                 </section>
 
                 {{-- Proof upload --}}
                 <section class="rounded-2xl border border-line bg-surface p-6 sm:p-8" aria-labelledby="proof-title">
                     <h2 id="proof-title" class="text-lg font-semibold tracking-tight">{{ __('Upload payment proof') }}</h2>
-                    <p class="mt-1 text-sm text-muted">{{ __('After sending, upload a screenshot of the transfer and paste the TXID.') }}</p>
+                    <p class="mt-1 text-sm text-muted">{{ $crypto ? __('After sending, upload a screenshot of the transfer and paste the TXID.') : __('After paying, upload your transfer receipt. A transaction reference is optional.') }}</p>
 
                     <form method="POST" action="{{ route('payment.store', $order) }}" enctype="multipart/form-data" class="mt-6 space-y-5" novalidate
                         x-data="{
@@ -145,8 +163,12 @@
                             @enderror
                         </div>
 
-                        <x-input name="txid" :label="__('TXID / hash')" required autocomplete="off" spellcheck="false" input-class="font-mono"
-                            :hint="__('64 characters. Find it in your wallet’s transaction details.')" />
+                        @if ($crypto)
+                            <x-input name="txid" :label="__('TXID / hash')" required autocomplete="off" spellcheck="false" input-class="font-mono"
+                                :hint="__('64 characters. Find it in your wallet’s transaction details.')" />
+                        @else
+                            <x-input name="txid" :label="__('Transaction reference')" optional maxlength="100" autocomplete="off" />
+                        @endif
                         <x-input name="payment_note" as="textarea" rows="2" :label="__('Note')" optional maxlength="500" />
 
                         <button type="submit" class="inline-flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 font-semibold text-white hover:bg-accent-hover disabled:opacity-60" :disabled="busy">

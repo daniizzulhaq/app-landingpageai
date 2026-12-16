@@ -77,7 +77,7 @@
             ['package-check', __('Made to be useful'), __('Tested on real tasks')],
             ['languages', __('Three languages'), __('Indonesian, English & Chinese')],
             ['shield-check', __('Fix-or-refund guarantee'), __('A little peace of mind, included.')],
-            ['wallet', __('Pay your way'), __('USDT (TRC20), TRX or BTC. No card needed.')],
+            ['wallet', __('Pay your way'), __('Choose from the payment methods available at checkout.')],
         ] as [$icon, $title, $text])
             <div><x-icon :name="$icon" class="size-6" /><h3>{{ $title }}</h3><p>{{ $text }}</p></div>
         @endforeach
@@ -105,7 +105,7 @@
         <ol class="steps-grid">
             @foreach ([
                 ['mouse-pointer-click', __('Find your fit.'), __('Pick a prompt pack and package, then fill in your email and contact.')],
-                ['wallet', __('Make it yours.'), __('Send the exact amount in USDT, TRX or BTC, then upload a screenshot and the TXID.')],
+                ['wallet', __('Make it yours.'), __('Choose a payment method, send the exact amount, then upload your transfer proof.')],
                 ['sparkles', __('Make something great.'), __('We check the transfer and send your pack by email and on the order page.')],
             ] as $i => [$icon, $title, $text])
                 <li><div class="step-top"><span>0{{ $i + 1 }}</span><x-icon :name="$icon" class="size-6" /></div><h3>{{ $title }}</h3><p>{{ $text }}</p></li>

@@ -44,7 +44,13 @@ class OrderService
                 'coin_decimals' => $method->decimals,
                 'coin_symbol' => $method->symbol,
                 'network' => $method->network,
-                'wallet_address' => $method->wallet_address,
+                'wallet_address' => $method->wallet_address ?? '',
+                'payment_type' => $method->type,
+                'payment_method_name' => $method->name,
+                'payment_account_name' => $method->account_name,
+                'payment_qr_image' => $method->qr_image,
+                'payment_instructions' => $method->instructions,
+                'idr_per_usd' => $method->idr_per_usd,
                 'usd_rate' => $method->usd_rate,
                 'expires_at' => now()->addMinutes(self::PAYMENT_WINDOW_MINUTES),
             ]);
@@ -70,7 +76,16 @@ class OrderService
     public function uniqueCoinUnits(PaymentMethod $method, string $totalUsd): int
     {
         $decimals = $method->decimals;
-        $base = Money::toUnits(bcdiv($totalUsd, (string) $method->usd_rate, $decimals), $decimals);
+        // Round local payments up to a whole rupiah; crypto keeps its original precision.
+        if ($method->isCrypto()) {
+            $base = Money::toUnits(bcdiv($totalUsd, (string) $method->usd_rate, $decimals), $decimals);
+        } else {
+            $localAmount = bcmul($totalUsd, (string) $method->idr_per_usd, 4);
+            $base = (int) $localAmount;
+            if (bccomp($localAmount, (string) $base, 4) > 0) {
+                $base++;
+            }
+        }
         $maxOffset = $decimals >= 6 ? 999 : 99; // BTC: up to 999 sat, others: up to 0.99
 
         $taken = Order::query()
@@ -90,13 +105,13 @@ class OrderService
         return $base + $free[array_rand($free)];
     }
 
-    public function submitProof(Order $order, UploadedFile $proof, string $txid, ?string $note): void
+    public function submitProof(Order $order, UploadedFile $proof, ?string $txid, ?string $note): void
     {
         $oldProof = $order->proof_path;
 
         $order->update([
             'proof_path' => $proof->store('proofs', 'public'),
-            'txid' => trim($txid),
+            'txid' => filled($txid) ? trim($txid) : null,
             'payment_note' => $note,
             'status' => OrderStatus::AwaitingVerification,
             'rejected_reason' => null,

@@ -60,16 +60,16 @@
                                 <label class="group relative flex cursor-pointer flex-col gap-3 rounded-xl border border-line bg-canvas/50 p-4 hover:border-ink/25 has-[:checked]:border-accent has-[:checked]:bg-surface has-[:checked]:ring-2 has-[:checked]:ring-accent/20 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
                                     <input type="radio" name="payment_method" value="{{ $method->code }}" class="peer sr-only" required @checked(old('payment_method', $methods->first()->code) === $method->code)>
                                     <span class="flex items-center justify-between">
-                                        <x-coin :symbol="$method->code" class="size-9" />
+                                        <x-coin :symbol="$method->isCrypto() ? $method->code : $method->type" class="size-9" />
                                         <span class="grid size-5 place-items-center rounded-full border border-line group-has-[:checked]:border-accent group-has-[:checked]:bg-accent" aria-hidden="true">
                                             <span class="size-2 rounded-full bg-white"></span>
                                         </span>
                                     </span>
                                     <span>
                                         <span class="block font-semibold">{{ $method->name }}</span>
-                                        <span class="block text-xs font-semibold text-muted">{{ $method->network }}</span>
+                                        <span class="block text-xs font-semibold text-muted">{{ $method->isCrypto() ? $method->network : $method->typeLabel() }}</span>
                                     </span>
-                                    <span class="text-xs leading-relaxed text-muted">{{ $methodInfo[$method->code] ?? '' }}</span>
+                                    <span class="text-xs leading-relaxed text-muted">{{ $method->isCrypto() ? ($methodInfo[$method->code] ?? '') : __('Pay in IDR and upload your transfer proof.') }}</span>
                                 </label>
                             @endforeach
                         </div>
@@ -103,7 +103,7 @@
                         <dd class="font-display text-3xl font-semibold">{{ \App\Support\Money::usd($total) }}</dd>
                     </div>
                 </dl>
-                <p class="mt-3 text-xs leading-relaxed text-muted">{{ __('The exact coin amount is shown on the next page and is valid for 60 minutes.') }}</p>
+                <p class="mt-3 text-xs leading-relaxed text-muted">{{ __('The exact payment amount is shown on the next page and is valid for 60 minutes.') }}</p>
 
                 <button type="submit" class="mt-6 inline-flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
                     :disabled="busy" @disabled($methods->isEmpty())>

@@ -9,14 +9,17 @@ class PaymentProofRequest extends FormRequest
     public function prepareForValidation(): void
     {
         // Explorers often show the hash with a 0x prefix or surrounding spaces.
-        $this->merge(['txid' => preg_replace('/^0x/i', '', trim((string) $this->input('txid')))]);
+        $txid = trim((string) $this->input('txid'));
+        $this->merge(['txid' => $this->route('order')->isCrypto() ? preg_replace('/^0x/i', '', $txid) : ($txid ?: null)]);
     }
 
     public function rules(): array
     {
         return [
             'proof' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'txid' => ['required', 'string', 'regex:/^[A-Fa-f0-9]{64}$/'],
+            'txid' => $this->route('order')->isCrypto()
+                ? ['required', 'string', 'regex:/^[A-Fa-f0-9]{64}$/']
+                : ['nullable', 'string', 'max:100'],
             'payment_note' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -25,7 +28,7 @@ class PaymentProofRequest extends FormRequest
     {
         return [
             'proof' => __('Transfer proof'),
-            'txid' => __('TXID / hash'),
+            'txid' => $this->route('order')->isCrypto() ? __('TXID / hash') : __('Transaction reference'),
             'payment_note' => __('Note'),
         ];
     }

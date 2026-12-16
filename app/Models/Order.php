@@ -17,6 +17,7 @@ class Order extends Model
         'payment_method_id', 'total_usd', 'coin_units', 'coin_decimals', 'coin_symbol', 'network',
         'wallet_address', 'usd_rate', 'txid', 'proof_path', 'payment_note', 'rejected_reason',
         'delivery_note', 'expires_at', 'proof_submitted_at', 'paid_at', 'completed_at',
+        'payment_type', 'payment_method_name', 'payment_account_name', 'payment_qr_image', 'payment_instructions', 'idr_per_usd',
     ];
 
     protected function casts(): array
@@ -25,6 +26,7 @@ class Order extends Model
             'status' => OrderStatus::class,
             'total_usd' => 'decimal:2',
             'usd_rate' => 'decimal:8',
+            'idr_per_usd' => 'decimal:2',
             'coin_units' => 'integer',
             'coin_decimals' => 'integer',
             'expires_at' => 'datetime',
@@ -62,7 +64,13 @@ class Order extends Model
 
     public function explorerUrl(): ?string
     {
-        return $this->txid ? str_replace('{txid}', $this->txid, $this->paymentMethod->explorer_url) : null;
+        return $this->isCrypto() && $this->txid && $this->paymentMethod->explorer_url
+            ? str_replace('{txid}', $this->txid, $this->paymentMethod->explorer_url) : null;
+    }
+
+    public function isCrypto(): bool
+    {
+        return ($this->payment_type ?? 'crypto') === 'crypto';
     }
 
     /** "J***n" — for the public recent orders list. */

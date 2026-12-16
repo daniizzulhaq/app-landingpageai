@@ -24,7 +24,7 @@
                         </td>
                         <td class="px-5 py-3.5 font-semibold">{{ \App\Support\Money::usd($order->total_usd) }}</td>
                         <td class="px-5 py-3.5">
-                            <span class="inline-flex items-center gap-2"><x-coin :symbol="$order->paymentMethod->code" class="size-5" /> {{ $order->coin_symbol }}</span>
+                            <span class="inline-flex items-center gap-2"><x-coin :symbol="$order->isCrypto() ? $order->paymentMethod->code : $order->payment_type" class="size-5" /> {{ $order->coin_symbol }}</span>
                         </td>
                         <td class="px-5 py-3.5"><x-badge :variant="$order->status->badge()" dot>{{ $order->status->label() }}</x-badge></td>
                         <td class="px-5 py-3.5 whitespace-nowrap text-muted" title="{{ $order->created_at->format('Y-m-d H:i') }}">{{ $order->created_at->diffForHumans() }}</td>

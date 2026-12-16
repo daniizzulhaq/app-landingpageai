@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>@hasSection('title')@yield('title') — {{ config('app.name') }}@else{{ config('app.name') }} — {{ __('Premium digital products, paid with crypto') }}@endif</title>
-    <meta name="description" content="@yield('meta_description', __('Premium digital products at USD prices. Pay with USDT, TRX or BTC and get your order fast.'))">
+    <title>@hasSection('title')@yield('title') — {{ config('app.name') }}@else{{ config('app.name') }} — {{ __('Premium digital products, flexible payments') }}@endif</title>
+    <meta name="description" content="@yield('meta_description', __('Premium digital products at USD prices. Choose your payment method and get your order fast.'))">
     <meta name="theme-color" content="#FAF9F6">
 
     @if (request()->route()?->getName())
